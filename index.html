@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苏苏养鸭子日记</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js">
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js">
+</script>
+<style>
+/* ===== CSS Variables ===== */
+:root {
+  --blue: #87CEEB;
+  --blue-light: #B8E4F0;
+  --blue-pale: #E3F4FA;
+  --cream: #FFF8DC;
+  --yellow: #FFE4B5;
+  --yellow-soft: #FFF3D6;
+  --brown: #4A3728;
+  --brown-light: #8B7355;
+  --white: #FFFEF9;
+  --danger: #E07B7B;
+  --danger-hover: #C96060;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-hover: 0 4px 20px rgba(0,0,0,0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --transition: 0.25s ease;
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+  background-color: #FEF9EF;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(168,216,234,0.25) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 30%, rgba(255,228,181,0.3) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 50% 70%, rgba(200,230,201,0.25) 0%, transparent 55%),
+    url("data:image/svg+xml,%3Csvg width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='15' cy='18' r='2.5' fill='%23D4A574' opacity='0.18'/%3E%3Ccircle cx='55' cy='12' r='1.8' fill='%23C9B99A' opacity='0.14'/%3E%3Ccircle cx='95' cy='22' r='2.2' fill='%23D4A574' opacity='0.16'/%3E%3Ccircle cx='35' cy='45' r='1.5' fill='%23B8C9A8' opacity='0.13'/%3E%3Ccircle cx='78' cy='38' r='2' fill='%23D4A574' opacity='0.15'/%3E%3Ccircle cx='10' cy='75' r='1.8' fill='%23C9B99A' opacity='0.12'/%3E%3Ccircle cx='108' cy='68' r='2.3' fill='%23D4A574' opacity='0.14'/%3E%3Ccircle cx='50' cy='85' r='1.6' fill='%23B8C9A8' opacity='0.11'/%3E%3Ccircle cx='88' cy='95' r='2' fill='%23D4A574' opacity='0.13'/%3E%3Ccircle cx='20' cy='105' r='1.4' fill='%23C9B99A' opacity='0.1'/%3E%3Ccircle cx='65' cy='108' r='2.1' fill='%23D4A574' opacity='0.12'/%3E%3Ccircle cx='42' cy='60' r='2.8' fill='%2387CEEB' opacity='0.08'/%3E%3Ccircle cx='100' cy='50' r='2.5' fill='%2387CEEB' opacity='0.07'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 120px 120px;
+  color: var(--brown);
+  min-height: 100vh;
+  line-height: 1.6;
+  padding-bottom: 140px;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* ===== Header ===== */
+.header {
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(135,206,235,0.2);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--brown);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-title .duck {
+  font-size: 1.8rem;
+  animation: bounce 2s ease-in-out infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ===== Buttons ===== */
+.btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+}
+
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+}
+.btn-primary:hover { background: #6BB5D6; transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--blue);
+  color: var(--blue);
+}
+.btn-outline:hover { background: var(--blue-pale); }
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover { background: var(--danger-hover); }
+
+.btn-sm { padding: 5px 14px; font-size: 0.8rem; border-radius: 14px; }
+
+.btn-icon {
+  width: 36px; height: 36px; padding: 0;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(135,206,235,0.15);
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: var(--transition);
+  color: var(--brown);
+}
+.btn-icon:hover { background: rgba(135,206,235,0.3); }
+
+/* ===== Container ===== */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+/* ===== Section Titles ===== */
+.section-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  padding-left: 14px;
+  border-left: 4px solid var(--blue);
+  color: var(--brown);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ===== Diary Cards ===== */
+.diary-section { margin-bottom: 40px; }
+
+.diary-section .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.diary-section .section-header .section-title { margin-bottom: 0; }
+
+.diary-list { display: flex; flex-direction: column; gap: 16px; }
+
+.diary-card {
+  background: rgba(255,255,255,0.85);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+  transition: var(--transition);
+  position: relative;
+  border: 1px solid rgba(135,206,235,0.15);
+}
+
+.diary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.diary-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.diary-card-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.diary-card-date {
+  font-size: 0.8rem;
+  color: var(--brown-light);
+  white-space: nowrap;
+  margin-left: 12px;
+}
+
+.diary-card-body {
+  color: var(--brown);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.95rem;
+  line-height: 1.8;
+}
+
+.diary-card-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* ===== Carousel Section ===== */
+.carousel-section { margin-bottom: 32px; }
+
+.carousel-section .section-title { margin-bottom: 16px; }
+
+.carousel-container {
+  position: relative;
+  background: rgba(255,255,255,0.5);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.carousel-container:hover .carousel-arrow { opacity: 1; }
+
+.carousel-viewport {
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  min-height: 280px;
+}
+
+.carousel-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  position: relative;
+  height: 100%;
+  cursor: pointer;
+}
+
+.carousel-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.4s ease;
+}
+
+.carousel-slide img.loading { opacity: 0; }
+
+.carousel-caption {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 8px 16px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.45));
+  color: #fff;
+  font-size: 0.8rem;
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.carousel-slide:hover .carousel-caption { opacity: 1; }
+
+.carousel-admin-overlay {
+  position: absolute;
+  top: 10px; right: 10px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.carousel-slide:hover .carousel-admin-overlay { opacity: 1; }
+
+.carousel-admin-overlay button {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: var(--transition);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carousel-remove-btn { background: #E8A850; }
+.carousel-remove-btn:hover { background: #D4953A; transform: scale(1.1); }
+
+.carousel-order-btn { background: rgba(255,255,255,0.6); color: var(--brown) !important; }
+.carousel-order-btn:hover { background: rgba(255,255,255,0.9); }
+
+/* Arrows */
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  font-size: 1rem;
+  color: var(--brown);
+  z-index: 10;
+  opacity: 0;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carousel-arrow:hover { background: rgba(255,255,255,0.95); }
+.carousel-arrow--prev { left: 12px; }
+.carousel-arrow--next { right: 12px; }
+
+/* Dots */
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0;
+  background: rgba(255,255,255,0.4);
+}
+
+.carousel-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(74,55,40,0.25);
+  cursor: pointer;
+  transition: var(--transition);
+  padding: 0;
+}
+
+.carousel-dot.active {
+  background: var(--blue);
+  width: 24px;
+  border-radius: 4px;
+}
+
+/* Autoplay toggle */
+.carousel-autoplay-btn {
+  position: absolute;
+  bottom: 44px;
+  right: 12px;
+  z-index: 10;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.6);
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.carousel-autoplay-btn:hover { background: rgba(255,255,255,0.9); }
+
+/* ===== Gallery Section ===== */
+.gallery-section { margin-bottom: 40px; }
+
+.gallery-section .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.gallery-section .section-header .section-title { margin-bottom: 0; }
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.gallery-item {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: var(--transition);
+  background: var(--blue-pale);
+}
+
+.gallery-item:hover { transform: scale(1.03); box-shadow: var(--shadow-hover); }
+
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.4s ease;
+}
+
+.gallery-item img.loading { opacity: 0; }
+
+.gallery-item .gallery-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.gallery-item:hover .gallery-overlay { opacity: 1; }
+
+.gallery-overlay-btn {
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: var(--transition);
+  color: #fff;
+  padding: 6px 14px;
+  font-family: inherit;
+}
+
+.gallery-add-btn { background: rgba(135,206,235,0.85); }
+.gallery-add-btn:hover { background: rgba(100,180,220,0.95); }
+
+.gallery-delete-btn { background: rgba(224,123,123,0.85); }
+.gallery-delete-btn:hover { background: rgba(200,96,96,0.95); }
+
+/* ===== Carousel Responsive ===== */
+@media (max-width: 768px) {
+  .carousel-viewport { aspect-ratio: 4/3; min-height: 220px; }
+  .carousel-arrow { width: 32px; height: 32px; font-size: 0.8rem; opacity: 1; }
+  .carousel-arrow--prev { left: 6px; }
+  .carousel-arrow--next { right: 6px; }
+  .carousel-dot { width: 6px; height: 6px; }
+  .carousel-dot.active { width: 18px; }
+  .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+}
+
+@media (max-width: 480px) {
+  .carousel-viewport { aspect-ratio: 1/1; min-height: 220px; }
+  .carousel-arrow { width: 30px; height: 30px; font-size: 0.75rem; }
+  .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .gallery-overlay-btn { padding: 5px 10px; font-size: 0.7rem; }
+}
+
+@media (max-width: 400px) {
+  .carousel-viewport { aspect-ratio: 1/1; min-height: 200px; }
+  .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--brown-light);
+}
+
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+/* ===== Vinyl Record Music Player ===== */
+.music-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(180deg, rgba(255,254,249,0.92) 0%, rgba(245,240,230,0.95) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(180,160,130,0.25);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  z-index: 100;
+  gap: 20px;
+  box-shadow: 0 -2px 20px rgba(0,0,0,0.06);
+}
+
+/* Vinyl turntable area */
+.vinyl-player {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* The spinning disc */
+.vinyl-disc {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%,
+    #1a1a1a 0%,
+    #1a1a1a 28%,
+    #2a2a2a 28.5%,
+    #1a1a1a 32%,
+    #2a2a2a 32.5%,
+    #1a1a1a 36%,
+    #2a2a2a 36.5%,
+    #1a1a1a 40%,
+    #2a2a2a 40.5%,
+    #1a1a1a 44%,
+    #2a2a2a 44.5%,
+    #1a1a1a 48%,
+    #3a3a3a 48.5%,
+    #1a1a1a 52%,
+    #333 52.5%,
+    #1a1a1a 56%,
+    #2a2a2a 56.5%,
+    #1a1a1a 60%,
+    #2a2a2a 60.5%,
+    #1a1a1a 64%,
+    #3a3a3a 64.5%,
+    #222 68%,
+    #111 100%
+  );
+  position: relative;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.3), inset 0 0 30px rgba(0,0,0,0.4);
+}
+
+.vinyl-disc::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #FFE4B5, #D4A574);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.vinyl-disc::before {
+  content: '苏苏';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.5rem;
+  color: #8B6914;
+  font-weight: 700;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.vinyl-disc.spinning {
+  animation: vinylSpin 2s linear infinite;
+}
+
+@keyframes vinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Tonearm */
+.vinyl-tonearm {
+  position: absolute;
+  top: -8px;
+  right: -15px;
+  width: 50px;
+  height: 4px;
+  background: linear-gradient(180deg, #C0B090, #A09070);
+  border-radius: 2px;
+  transform-origin: 100% 50%;
+  transform: rotate(25deg);
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  z-index: 2;
+}
+
+.vinyl-tonearm::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 10px;
+  background: linear-gradient(180deg, #D4C4A0, #A09070);
+  border-radius: 2px 1px 1px 2px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+}
+
+.vinyl-tonearm.playing {
+  transform: rotate(15deg);
+}
+
+/* Pivot base */
+.vinyl-pivot {
+  position: absolute;
+  top: -8px;
+  right: -18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #D4C4A0, #8B7355);
+  z-index: 3;
+}
+
+/* Music info + controls */
+.vinyl-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vinyl-filename {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brown);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vinyl-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vinyl-play-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #D4A574, #B8895A);
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(180,130,90,0.3);
+}
+.vinyl-play-btn:hover { transform: scale(1.08); box-shadow: 0 3px 10px rgba(180,130,90,0.4); }
+
+.vinyl-no-music {
+  font-size: 0.8rem;
+  color: var(--brown-light);
+}
+
+.vinyl-admin { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .music-bar { padding: 8px 12px; gap: 12px; }
+  .vinyl-disc { width: 64px; height: 64px; }
+  .vinyl-disc::after { width: 20px; height: 20px; }
+  .vinyl-disc::before { font-size: 0.4rem; }
+  .vinyl-tonearm { width: 36px; height: 3px; right: -10px; top: -4px; }
+  .vinyl-tonearm::after { width: 6px; height: 8px; }
+  .vinyl-pivot { width: 9px; height: 9px; right: -12px; top: -5px; }
+  .vinyl-filename { font-size: 0.75rem; }
+  .vinyl-play-btn { width: 40px; height: 40px; font-size: 1rem; }
+  .vinyl-admin .btn { padding: 5px 10px; font-size: 0.72rem; }
+}
+
+@media (max-width: 480px) {
+  .music-bar { padding: 6px 8px; gap: 8px; }
+  .vinyl-disc { width: 50px; height: 50px; }
+  .vinyl-disc::after { width: 16px; height: 16px; }
+  .vinyl-disc::before { font-size: 0.32rem; }
+  .vinyl-tonearm { width: 26px; height: 2px; right: -8px; top: -2px; }
+  .vinyl-tonearm::after { width: 5px; height: 6px; }
+  .vinyl-pivot { width: 7px; height: 7px; right: -10px; top: -3px; }
+  .vinyl-filename { font-size: 0.7rem; }
+  .vinyl-play-btn { width: 38px; height: 38px; font-size: 0.9rem; }
+  .vinyl-admin .btn { padding: 4px 8px; font-size: 0.68rem; min-height: 30px; }
+}
+
+@media (max-width: 400px) {
+  .music-bar { padding: 6px 8px; gap: 6px; }
+  .vinyl-disc { width: 44px; height: 44px; }
+  .vinyl-disc::after { width: 14px; height: 14px; }
+  .vinyl-disc::before { font-size: 0.28rem; }
+  .vinyl-tonearm { width: 22px; height: 2px; right: -6px; top: -2px; }
+  .vinyl-tonearm::after { width: 4px; height: 5px; }
+  .vinyl-pivot { width: 6px; height: 6px; right: -8px; top: -2px; }
+  .vinyl-filename { font-size: 0.65rem; }
+  .vinyl-play-btn { width: 34px; height: 34px; font-size: 0.8rem; }
+  .vinyl-admin .btn { padding: 3px 6px; font-size: 0.65rem; min-height: 28px; }
+}
+
+/* ===== Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 28px;
+  width: 90%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+  animation: slideUp 0.25s ease;
+}
+
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.modal h3 {
+  font-size: 1.2rem;
+  margin-bottom: 20px;
+  color: var(--brown);
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px; right: 16px;
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--brown-light);
+}
+
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brown-light);
+  margin-bottom: 6px;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #E0D5C7;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: var(--transition);
+  background: #FAFAF7;
+  color: var(--brown);
+  resize: vertical;
+}
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(135,206,235,0.15);
+}
+
+.form-group textarea { min-height: 140px; }
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* ===== Lightbox ===== */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox img {
+  max-width: 90vw;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.lightbox-close,
+.lightbox-prev,
+.lightbox-next {
+  position: absolute;
+  background: rgba(255,255,255,0.15);
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lightbox-close:hover,
+.lightbox-prev:hover,
+.lightbox-next:hover { background: rgba(255,255,255,0.3); }
+
+.lightbox-close {
+  top: 20px; right: 20px;
+  width: 44px; height: 44px;
+  font-size: 1.5rem;
+}
+
+.lightbox-prev, .lightbox-next {
+  top: 50%;
+  width: 48px; height: 48px;
+  font-size: 1.3rem;
+  transform: translateY(-50%);
+}
+.lightbox-prev { left: 20px; }
+.lightbox-next { right: 20px; }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  z-index: 400;
+  animation: toastIn 0.3s ease;
+  pointer-events: none;
+}
+
+.toast-success { background: #C8E6C9; color: #2E7D32; }
+.toast-error { background: #FFCDD2; color: #C62828; }
+
+@keyframes toastIn {
+  from { transform: translateX(-50%) translateY(-10px); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* ===== Confirm Dialog ===== */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.confirm-box {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+  animation: slideUp 0.25s ease;
+  max-width: 360px;
+  width: 90%;
+}
+
+.confirm-box p { margin-bottom: 20px; font-size: 0.95rem; }
+
+.confirm-box .form-actions { justify-content: center; }
+
+/* ===== File Upload Zone ===== */
+.upload-zone {
+  border: 2px dashed #D0C8BB;
+  border-radius: var(--radius-sm);
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+  background: #FAFAF7;
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--blue);
+  background: var(--blue-pale);
+}
+
+.upload-zone .upload-icon { font-size: 2.5rem; margin-bottom: 8px; }
+
+.upload-zone p { font-size: 0.85rem; color: var(--brown-light); }
+
+.upload-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.upload-preview-item {
+  width: 80px; height: 80px;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.upload-preview-item img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .header { padding: 12px 16px; }
+  .header-title { font-size: 1.2rem; }
+  .header-title .duck { font-size: 1.4rem; }
+  .container { padding: 16px 12px; }
+  .diary-card { padding: 16px; }
+  .diary-card-title { font-size: 1rem; }
+  .diary-card-body { font-size: 0.9rem; }
+  .modal { padding: 20px; width: 95%; max-width: 95vw; }
+  .section-title { font-size: 1.15rem; }
+  .toast { top: 70px; font-size: 0.8rem; padding: 8px 18px; }
+}
+
+@media (max-width: 480px) {
+  .header { padding: 10px 12px; }
+  .header-title { font-size: 1.05rem; }
+  .header-title .duck { font-size: 1.2rem; }
+  .container { padding: 12px 10px; }
+  .diary-card { padding: 14px; border-radius: var(--radius-sm); }
+  .diary-card-title { font-size: 0.95rem; }
+  .diary-card-body { font-size: 0.85rem; }
+  .diary-card-date { font-size: 0.72rem; }
+  .section-title { font-size: 1.05rem; margin-bottom: 14px; }
+  .btn { padding: 7px 16px; font-size: 0.82rem; min-height: 36px; }
+  .btn-sm { padding: 5px 12px; font-size: 0.75rem; min-height: 32px; }
+  .modal { padding: 18px; width: 96%; max-width: 96vw; border-radius: var(--radius-sm); }
+  .modal h3 { font-size: 1.05rem; }
+  .form-group input, .form-group textarea { padding: 8px 10px; font-size: 0.85rem; }
+  .form-group textarea { min-height: 100px; }
+  .form-group label { font-size: 0.78rem; }
+  .toast { top: 60px; font-size: 0.75rem; padding: 7px 16px; }
+  .empty-state { padding: 36px 16px; }
+  .empty-state .empty-icon { font-size: 2.4rem; }
+  .form-actions { flex-wrap: wrap; gap: 8px; }
+  .form-actions .btn { flex: 1; min-width: 80px; }
+}
+
+@media (max-width: 400px) {
+  .header { padding: 8px 10px; }
+  .header-title { font-size: 0.9rem; }
+  .header-title .duck { font-size: 1rem; }
+  .container { padding: 10px 8px; }
+  .btn { padding: 6px 12px; font-size: 0.78rem; min-height: 40px; }
+  .btn-sm { padding: 5px 10px; font-size: 0.72rem; min-height: 32px; }
+  .diary-card { padding: 12px; }
+  .diary-card-title { font-size: 0.9rem; }
+  .diary-card-body { font-size: 0.82rem; line-height: 1.6; }
+  .diary-card-date { font-size: 0.7rem; }
+  .section-title { font-size: 1rem; padding-left: 10px; }
+  .toast { top: 56px; font-size: 0.72rem; padding: 6px 14px; border-radius: 14px; }
+  .confirm-box { padding: 18px; }
+  .confirm-box p { font-size: 0.85rem; }
+}
+
+/* Touch devices: always show overlay controls */
+@media (hover: none) {
+  .carousel-arrow { opacity: 1; }
+  .carousel-admin-overlay { opacity: 1; }
+  .gallery-item .gallery-overlay { opacity: 1; background: rgba(0,0,0,0.2); }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header class="header">
+  <div class="header-title">
+    <span class="duck">🦆</span>
+    <span>苏苏养鸭子日记</span>
+  </div>
+  <div class="header-actions" id="headerActions"></div>
+</header>
+
+<!-- ===== Main Content ===== -->
+<main class="container">
+
+  <!-- Diary Section -->
+  <section class="diary-section">
+    <div class="section-header">
+      <h2 class="section-title">📝 养鸭日记</h2>
+      <div id="diaryAdminBtn"></div>
+    </div>
+    <div class="diary-list" id="diaryList"></div>
+  </section>
+
+  <!-- Carousel Section -->
+  <section class="carousel-section">
+    <h2 class="section-title">📷 轮播展示</h2>
+    <div class="carousel-container" id="carouselContainer">
+      <div class="carousel-viewport" id="carouselViewport">
+        <div class="carousel-track" id="carouselTrack"></div>
+        <button class="carousel-arrow carousel-arrow--prev" id="carouselPrev">◀</button>
+        <button class="carousel-arrow carousel-arrow--next" id="carouselNext">▶</button>
+        <button class="carousel-autoplay-btn" id="autoplayToggle" title="暂停/播放轮播">⏯</button>
+      </div>
+      <div class="carousel-dots" id="carouselDots"></div>
+    </div>
+  </section>
+
+  <!-- Gallery Section -->
+  <section class="gallery-section">
+    <div class="section-header">
+      <h2 class="section-title">🖼️ 照片图库</h2>
+      <div id="photoAdminBtn"></div>
+    </div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </section>
+
+</main>
+
+<!-- ===== Vinyl Music Player ===== -->
+<div class="music-bar">
+  <div class="vinyl-player">
+    <div class="vinyl-disc" id="vinylDisc"></div>
+    <div class="vinyl-tonearm" id="vinylTonearm"></div>
+    <div class="vinyl-pivot"></div>
+  </div>
+  <div class="vinyl-info">
+    <span class="vinyl-filename" id="musicFilename">暂无背景音乐</span>
+    <div class="vinyl-controls">
+      <button class="vinyl-play-btn" id="musicPlayBtn" title="播放">▶</button>
+      <span class="vinyl-no-music" id="musicStatus">点击播放按钮开始</span>
+    </div>
+  </div>
+  <div class="vinyl-admin" id="musicAdminActions"></div>
+</div>
+
+<!-- Hidden audio element -->
+<audio id="audioPlayer" preload="auto"></audio>
+
+<!-- ===== Templates (hidden) ===== -->
+<template id="loginModalTemplate">
+  <div class="modal-overlay" id="loginOverlay">
+    <div class="modal">
+      <h3>🔐 管理员登录</h3>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>用户名</label>
+          <input type="text" id="loginUsername" placeholder="请输入用户名" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input type="password" id="loginPassword" placeholder="请输入密码" required autocomplete="current-password">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('loginOverlay')">取消</button>
+          <button type="submit" class="btn btn-primary">登录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
+
+<template id="diaryEditorTemplate">
+  <div class="modal-overlay" id="diaryEditorOverlay">
+    <div class="modal">
+      <h3 id="diaryEditorTitle">✏️ 写日记</h3>
+      <form id="diaryForm">
+        <div class="form-group">
+          <label>标题</label>
+          <input type="text" id="diaryTitle" placeholder="日记标题" required maxlength="100">
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="diaryDate" required>
+        </div>
+        <div class="form-group">
+          <label>正文</label>
+          <textarea id="diaryContent" placeholder="今天和鸭子们..." required></textarea>
+        </div>
+        <input type="hidden" id="diaryEditId">
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('diaryEditorOverlay')">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
+
+<template id="photoUploadTemplate">
+  <div class="modal-overlay" id="photoUploadOverlay">
+    <div class="modal">
+      <h3>📷 上传照片</h3>
+      <div class="upload-zone" id="photoDropZone">
+        <div class="upload-icon">🖼️</div>
+        <p>点击或拖拽照片到此处<br><small>支持 JPG / PNG / WEBP，单张不超过 10MB</small></p>
+      </div>
+      <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <div class="upload-preview" id="photoUploadPreview"></div>
+      <div class="form-actions" style="margin-top:16px">
+        <button type="button" class="btn btn-outline" onclick="closeModal('photoUploadOverlay')">完成</button>
+        <button type="button" class="btn btn-primary" id="photoUploadBtn" disabled>上传 (<span id="photoCount">0</span>张)</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="musicUploadTemplate">
+  <div class="modal-overlay" id="musicUploadOverlay">
+    <div class="modal">
+      <h3>🎵 背景音乐管理</h3>
+      <div class="upload-zone" id="musicDropZone">
+        <div class="upload-icon">🎶</div>
+        <p>点击或拖拽音乐文件到此处<br><small>支持 MP3 / WAV，不超过 20MB（NCM 格式不支持浏览器直接播放）</small></p>
+      </div>
+      <input type="file" id="musicFileInput" accept="audio/mpeg,audio/wav,audio/mp3,.mp3,.wav,.ncm" hidden>
+      <p id="musicUploadName" style="margin-top:10px;font-size:0.85rem;color:var(--brown-light)"></p>
+      <div style="margin-top:12px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;">
+          <input type="checkbox" id="musicAutoplay">
+          自动播放（默认关闭，避免打扰）
+        </label>
+      </div>
+      <div class="form-actions" style="margin-top:16px">
+        <button type="button" class="btn btn-outline" onclick="closeModal('musicUploadOverlay')">取消</button>
+        <button type="button" class="btn btn-primary" id="musicUploadBtn" disabled>上传并替换</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+/* ===================================================================
+   苏苏养鸭子日记 — 完整前端应用
+   数据存储: Firebase Realtime Database (云端实时同步)
+   =================================================================== */
+
+// ===================== Firebase Config =====================
+// ★★★ 部署前替换为你的 Firebase 配置 ★★★
+// 1. 前往 https://console.firebase.google.com 创建免费项目
+// 2. 启用 Realtime Database，区域选 us-central1
+// 3. Database Rules 设为: { "rules": { ".read": true, ".write": true } }
+// 4. Project Settings → General → Your apps → 创建 Web App → 复制配置
+const firebase_config = {
+  apiKey: "AIzaSyC0A7w_c80XraDDDotz3yy6P2mRjvSMDuY",
+  authDomain: "susu-41b46.firebaseapp.com",
+  databaseURL: "https://susu-41b46-default-rtdb.firebaseio.com",
+  projectId: "susu-41b46",
+  storageBucket: "susu-41b46.firebasestorage.app",
+  messagingSenderId: "887004092726",
+  appId: "1:887004092726:web:87a29f01104b0cdbf6fb97",
+  measurementId: "G-GG937G2WZG"
+};
+
+// ===================== Firebase Init =====================
+firebase.initializeApp(firebase_config);
+const rtdb = firebase.database();
+
+// ===================== Constants =====================
+const DEFAULT_CREDENTIALS = { username: 'susu', password: 'spj2026' };
+const MAX_PHOTO_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_MUSIC_SIZE = 20 * 1024 * 1024; // 20MB
+
+// ===================== Firebase Helpers =====================
+function fbVal(snapshot) { return snapshot.val(); }
+function fbGet(path) { return rtdb.ref(path).once('value').then(fbVal); }
+function fbSet(path, val) { return rtdb.ref(path).set(val); }
+function fbPush(path, val) { return rtdb.ref(path).push(val); }
+function fbUpdate(path, val) { return rtdb.ref(path).update(val); }
+function fbRemove(path) { return rtdb.ref(path).remove(); }
+function objToArr(obj) { return obj ? Object.entries(obj).map(([k, v]) => ({ id: k, ...v })) : []; }
+
+// ===================== Auth =====================
+const Auth = {
+  isLoggedIn() {
+    return sessionStorage.getItem('susu_admin') === 'true';
+  },
+
+  login(username, password) {
+    if (username === DEFAULT_CREDENTIALS.username && password === DEFAULT_CREDENTIALS.password) {
+      sessionStorage.setItem('susu_admin', 'true');
+      return true;
+    }
+    return false;
+  },
+
+  logout() {
+    sessionStorage.removeItem('susu_admin');
+  }
+};
+
+// ===================== Toast =====================
+function showToast(msg, type = 'success') {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+
+// ===================== Confirm Dialog =====================
+function showConfirm(msg) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-box">
+        <p>${msg}</p>
+        <div class="form-actions">
+          <button class="btn btn-outline cancel-btn">取消</button>
+          <button class="btn btn-danger confirm-btn">确认删除</button>
+        </div>
+      </div>`;
+    overlay.querySelector('.cancel-btn').onclick = () => { overlay.remove(); resolve(false); };
+    overlay.querySelector('.confirm-btn').onclick = () => { overlay.remove(); resolve(true); };
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) { overlay.remove(); resolve(false); } });
+    document.body.appendChild(overlay);
+  });
+}
+
+// ===================== Modal Helpers =====================
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ===================== Diary Store (Firebase) =====================
+const DiaryStore = {
+  async getAll() {
+    const data = await fbGet('diaries');
+    const diaries = objToArr(data);
+    return diaries.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  },
+
+  async add(diary) {
+    await fbSet(`diaries/${diary.id}`, { title: diary.title, date: diary.date, content: diary.content });
+  },
+
+  async update(id, data) {
+    await fbUpdate(`diaries/${id}`, data);
+  },
+
+  async delete(id) {
+    await fbRemove(`diaries/${id}`);
+  }
+};
+
+// ===================== Music Store (Firebase) =====================
+const MusicStore = {
+  async get() {
+    const data = await fbGet('music');
+    return data ? data : null;
+  },
+
+  async set(music) {
+    await fbSet('music', { filename: music.filename, data: music.data, autoplay: music.autoplay || false, createdAt: music.createdAt || Date.now() });
+  },
+
+  async remove() {
+    await fbRemove('music');
+  }
+};
+
+// ===================== Photo DB (Firebase) =====================
+const PhotoDB = {
+  async getAll() { return objToArr(await fbGet('photos')); },
+  async put(photo) {
+    const { id, ...data } = photo;
+    return fbSet('photos/' + id, data);
+  },
+  async delete(id) { return fbRemove('photos/' + id); }
+};
+
+// ===================== Render: Header Actions =====================
+function renderHeader() {
+  const container = document.getElementById('headerActions');
+  if (Auth.isLoggedIn()) {
+    container.innerHTML = `
+      <span style="font-size:0.8rem;color:var(--brown-light)">👤 管理员</span>
+      <button class="btn btn-outline btn-sm" onclick="handleLogout()">退出登录</button>`;
+  } else {
+    container.innerHTML = `<button class="btn btn-primary btn-sm" onclick="showLoginModal()">🔐 管理员登录</button>`;
+  }
+}
+
+// ===================== Render: Diary Section =====================
+function renderDiaryAdminBtn() {
+  const container = document.getElementById('diaryAdminBtn');
+  if (Auth.isLoggedIn()) {
+    container.innerHTML = `<button class="btn btn-primary btn-sm" onclick="showDiaryEditor()">✏️ 写日记</button>`;
+  } else {
+    container.innerHTML = '';
+  }
+}
+
+async function renderDiaries() {
+  const container = document.getElementById('diaryList');
+  const diaries = await DiaryStore.getAll();
+
+  if (diaries.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📖</div>
+        <p>还没有日记，等待苏苏的第一篇养鸭日记~</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = diaries.map(d => {
+    const isAdmin = Auth.isLoggedIn();
+    return `
+      <div class="diary-card">
+        <div class="diary-card-header">
+          <span class="diary-card-title">${escapeHtml(d.title)}</span>
+          <span class="diary-card-date">${escapeHtml(d.date)}</span>
+        </div>
+        <div class="diary-card-body">${escapeHtml(d.content)}</div>
+        ${isAdmin ? `
+        <div class="diary-card-actions">
+          <button class="btn btn-outline btn-sm" onclick="showDiaryEditor('${d.id}')">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteDiary('${d.id}')">删除</button>
+        </div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+// ===================== Render: Photo Carousel =====================
+let carouselTimer = null;
+let carouselIndex = 0;
+let carouselAutoPlaying = true;
+let carouselPhotoIds = [];
+
+function renderPhotoAdminBtn() {
+  const container = document.getElementById('photoAdminBtn');
+  if (Auth.isLoggedIn()) {
+    container.innerHTML = `<button class="btn btn-primary btn-sm" onclick="showPhotoUpload()">📷 上传照片</button>`;
+  } else {
+    container.innerHTML = '';
+  }
+}
+
+async function renderCarousel() {
+  const track = document.getElementById('carouselTrack');
+  const dots = document.getElementById('carouselDots');
+  const container = document.getElementById('carouselContainer');
+  const allPhotos = await PhotoDB.getAll();
+  const photos = allPhotos
+    .filter(p => p.type === 'carousel')
+    .sort((a, b) => a.order - b.order);
+  carouselPhotoIds = photos.map(p => p.id);
+
+  if (photos.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="padding:48px 20px">
+        <div class="empty-icon">📷</div>
+        <p>轮播中暂无照片</p>
+        <p style="font-size:0.8rem;margin-top:4px">从下方图库中挑选照片添加到轮播</p>
+      </div>`;
+    carouselIndex = 0;
+    stopCarouselAutoPlay();
+    return;
+  }
+
+  // Rebuild container structure if empty state replaced it
+  if (!document.getElementById('carouselViewport')) {
+    carouselViewportBound = false;
+    container.innerHTML = `
+      <div class="carousel-viewport" id="carouselViewport">
+        <div class="carousel-track" id="carouselTrack"></div>
+        <button class="carousel-arrow carousel-arrow--prev" id="carouselPrev">◀</button>
+        <button class="carousel-arrow carousel-arrow--next" id="carouselNext">▶</button>
+        <button class="carousel-autoplay-btn" id="autoplayToggle" title="暂停/播放轮播">⏯</button>
+      </div>
+      <div class="carousel-dots" id="carouselDots"></div>`;
+  }
+
+  const isAdmin = Auth.isLoggedIn();
+  const trackEl = document.getElementById('carouselTrack');
+  const dotsEl = document.getElementById('carouselDots');
+
+  trackEl.innerHTML = photos.map((p, i) => `
+    <div class="carousel-slide" data-index="${i}" data-photo-id="${p.id}">
+      <img src="${p.data}" alt="${escapeHtml(p.filename)}"
+           loading="${i === 0 ? 'eager' : 'lazy'}"
+           onload="this.classList.remove('loading')"
+           class="${i > 0 ? 'loading' : ''}"
+           onclick="openLightbox('${p.id}')">
+      <div class="carousel-caption">${escapeHtml(p.filename)}</div>
+      ${isAdmin ? `
+      <div class="carousel-admin-overlay">
+        ${i > 0 ? `<button class="carousel-order-btn" onclick="event.stopPropagation();movePhoto('${p.id}',-1)" title="前移">◀</button>` : ''}
+        ${i < photos.length - 1 ? `<button class="carousel-order-btn" onclick="event.stopPropagation();movePhoto('${p.id}',1)" title="后移">▶</button>` : ''}
+        <button class="carousel-remove-btn" onclick="event.stopPropagation();removeFromCarousel('${p.id}')" title="移回图库">↩</button>
+      </div>` : ''}
+    </div>
+  `).join('');
+
+  dotsEl.innerHTML = photos.map((_, i) => `
+    <button class="carousel-dot${i === 0 ? ' active' : ''}" data-index="${i}"></button>
+  `).join('');
+
+  if (carouselIndex >= photos.length) carouselIndex = 0;
+  updateCarouselSlide();
+
+  dotsEl.querySelectorAll('.carousel-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      carouselIndex = parseInt(dot.dataset.index);
+      updateCarouselSlide();
+      resetCarouselAutoPlay();
+    });
+  });
+
+  bindCarouselControls();
+  startCarouselAutoPlay();
+}
+
+async function renderGallery() {
+  const container = document.getElementById('galleryGrid');
+  const allPhotos = await PhotoDB.getAll();
+  const photos = allPhotos
+    .filter(p => p.type !== 'carousel')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  if (photos.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">🖼️</div>
+        <p>图库中还没有照片</p>
+        <p style="font-size:0.8rem;margin-top:4px">上传照片后会自动出现在这里</p>
+      </div>`;
+    return;
+  }
+
+  const isAdmin = Auth.isLoggedIn();
+  container.innerHTML = photos.map(p => `
+    <div class="gallery-item">
+      <img src="${p.data}" alt="${escapeHtml(p.filename)}"
+           loading="lazy"
+           onload="this.classList.remove('loading')"
+           onerror="this.parentElement.remove()"
+           class="loading"
+           onclick="openLightbox('${p.id}')">
+      ${isAdmin ? `
+      <div class="gallery-overlay">
+        <button class="gallery-overlay-btn gallery-add-btn" onclick="event.stopPropagation();addToCarousel('${p.id}')">➕ 添加到轮播</button>
+        <button class="gallery-overlay-btn gallery-delete-btn" onclick="event.stopPropagation();deletePhotoPermanently('${p.id}')">🗑 删除</button>
+      </div>` : ''}
+    </div>
+  `).join('');
+}
+
+async function addToCarousel(id) {
+  const allPhotos = await PhotoDB.getAll();
+  const photo = allPhotos.find(p => p.id === id);
+  if (!photo) return;
+  const carouselPhotos = allPhotos.filter(p => p.type === 'carousel');
+  const maxOrder = carouselPhotos.reduce((max, p) => Math.max(max, p.order || 0), 0);
+  photo.type = 'carousel';
+  photo.order = maxOrder + 1;
+  await PhotoDB.put(photo);
+  await renderCarousel();
+  await renderGallery();
+  showToast('已添加到轮播！');
+}
+
+async function removeFromCarousel(id) {
+  const allPhotos = await PhotoDB.getAll();
+  const photo = allPhotos.find(p => p.id === id);
+  if (!photo) return;
+  photo.type = 'gallery';
+  await PhotoDB.put(photo);
+  await renderCarousel();
+  await renderGallery();
+  showToast('已移回图库');
+}
+
+async function deletePhotoPermanently(id) {
+  const confirmed = await showConfirm('确定要永久删除这张照片吗？删除后无法恢复。');
+  if (confirmed) {
+    await PhotoDB.delete(id);
+    showToast('照片已永久删除');
+    await renderGallery();
+  }
+}
+
+let carouselViewportBound = false;
+
+function bindCarouselControls() {
+  const prevBtn = document.getElementById('carouselPrev');
+  const nextBtn = document.getElementById('carouselNext');
+  const autoplayBtn = document.getElementById('autoplayToggle');
+
+  if (!prevBtn || !nextBtn) return;
+
+  // Remove old button listeners by cloning
+  const newPrev = prevBtn.cloneNode(true);
+  const newNext = nextBtn.cloneNode(true);
+  prevBtn.parentNode.replaceChild(newPrev, prevBtn);
+  nextBtn.parentNode.replaceChild(newNext, nextBtn);
+
+  newPrev.addEventListener('click', () => {
+    carouselIndex = carouselIndex <= 0 ? carouselPhotoIds.length - 1 : carouselIndex - 1;
+    updateCarouselSlide();
+    resetCarouselAutoPlay();
+  });
+
+  newNext.addEventListener('click', () => {
+    carouselIndex = carouselIndex >= carouselPhotoIds.length - 1 ? 0 : carouselIndex + 1;
+    updateCarouselSlide();
+    resetCarouselAutoPlay();
+  });
+
+  // Autoplay toggle
+  if (autoplayBtn) {
+    const newToggle = autoplayBtn.cloneNode(true);
+    autoplayBtn.parentNode.replaceChild(newToggle, autoplayBtn);
+    newToggle.addEventListener('click', () => {
+      carouselAutoPlaying = !carouselAutoPlaying;
+      newToggle.textContent = carouselAutoPlaying ? '⏯' : '▶';
+      if (carouselAutoPlaying) startCarouselAutoPlay();
+      else stopCarouselAutoPlay();
+    });
+  }
+
+  // One-time viewport hover + touch bindings
+  const viewport = document.getElementById('carouselViewport');
+  if (viewport && !carouselViewportBound) {
+    carouselViewportBound = true;
+    let touchStartX = 0;
+
+    viewport.addEventListener('mouseenter', () => {
+      if (carouselAutoPlaying) stopCarouselAutoPlay();
+    });
+    viewport.addEventListener('mouseleave', () => {
+      if (carouselAutoPlaying) startCarouselAutoPlay();
+    });
+    viewport.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+    viewport.addEventListener('touchend', (e) => {
+      const delta = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(delta) > 50) {
+        if (delta > 0) {
+          carouselIndex = carouselIndex >= carouselPhotoIds.length - 1 ? 0 : carouselIndex + 1;
+        } else {
+          carouselIndex = carouselIndex <= 0 ? carouselPhotoIds.length - 1 : carouselIndex - 1;
+        }
+        updateCarouselSlide();
+        resetCarouselAutoPlay();
+      }
+    });
+  }
+}
+
+function updateCarouselSlide() {
+  const track = document.getElementById('carouselTrack');
+  const dots = document.getElementById('carouselDots');
+  if (!track || carouselPhotoIds.length === 0) return;
+
+  track.style.transform = `translateX(-${carouselIndex * 100}%)`;
+
+  if (dots) {
+    dots.querySelectorAll('.carousel-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === carouselIndex);
+    });
+  }
+}
+
+function startCarouselAutoPlay() {
+  stopCarouselAutoPlay();
+  if (carouselPhotoIds.length <= 1) return;
+  carouselTimer = setInterval(() => {
+    carouselIndex = carouselIndex >= carouselPhotoIds.length - 1 ? 0 : carouselIndex + 1;
+    updateCarouselSlide();
+  }, 3000);
+}
+
+function stopCarouselAutoPlay() {
+  if (carouselTimer) { clearInterval(carouselTimer); carouselTimer = null; }
+}
+
+function resetCarouselAutoPlay() {
+  if (carouselAutoPlaying && carouselPhotoIds.length > 1) {
+    startCarouselAutoPlay();
+  }
+}
+
+// ===================== Render: Music Bar =====================
+async function renderMusicBar() {
+  const music = await MusicStore.get();
+  const filenameEl = document.getElementById('musicFilename');
+  const statusEl = document.getElementById('musicStatus');
+  const adminContainer = document.getElementById('musicAdminActions');
+  const audio = document.getElementById('audioPlayer');
+
+  if (music && music.data) {
+    filenameEl.textContent = music.filename || '背景音乐';
+    if (statusEl) statusEl.textContent = '点击播放按钮开始';
+    if (audio.src !== music.data) {
+      audio.src = music.data;
+    }
+  } else {
+    filenameEl.textContent = '暂无背景音乐';
+    if (statusEl) statusEl.textContent = '暂无音乐，请上传';
+    audio.src = '';
+  }
+
+  // Update play button and vinyl state
+  updatePlayBtn();
+
+  // Admin actions
+  if (Auth.isLoggedIn()) {
+    adminContainer.innerHTML = `
+      <button class="btn btn-outline btn-sm" onclick="showMusicUpload()">🎵 ${music ? '替换' : '添加'}</button>
+      ${music ? '<button class="btn btn-danger btn-sm" onclick="deleteMusic()">删除</button>' : ''}`;
+  } else {
+    adminContainer.innerHTML = '';
+  }
+}
+
+function updatePlayBtn() {
+  const audio = document.getElementById('audioPlayer');
+  const btn = document.getElementById('musicPlayBtn');
+  const disc = document.getElementById('vinylDisc');
+  const arm = document.getElementById('vinylTonearm');
+  const statusEl = document.getElementById('musicStatus');
+
+  if (audio.paused) {
+    btn.textContent = '▶';
+    if (disc) disc.classList.remove('spinning');
+    if (arm) arm.classList.remove('playing');
+    if (statusEl && audio.src && audio.src !== window.location.href) {
+      statusEl.textContent = '已暂停';
+    }
+  } else {
+    btn.textContent = '⏸';
+    if (disc) disc.classList.add('spinning');
+    if (arm) arm.classList.add('playing');
+    if (statusEl) statusEl.textContent = '正在播放...';
+  }
+}
+
+// ===================== Login =====================
+function showLoginModal() {
+  const template = document.getElementById('loginModalTemplate');
+  const div = document.createElement('div');
+  div.innerHTML = template.innerHTML;
+  document.body.appendChild(div.firstElementChild);
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    if (Auth.login(username, password)) {
+      closeModal('loginOverlay');
+      showToast('登录成功！');
+      refreshAll();
+    } else {
+      showToast('用户名或密码错误', 'error');
+    }
+  });
+
+  document.getElementById('loginOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'loginOverlay') closeModal('loginOverlay');
+  });
+}
+
+function handleLogout() {
+  Auth.logout();
+  showToast('已退出登录');
+  // Stop music
+  const audio = document.getElementById('audioPlayer');
+  audio.pause();
+  refreshAll();
+}
+
+// ===================== Diary CRUD =====================
+async function showDiaryEditor(editId = null) {
+  const template = document.getElementById('diaryEditorTemplate');
+  const div = document.createElement('div');
+  div.innerHTML = template.innerHTML;
+  document.body.appendChild(div.firstElementChild);
+
+  const titleEl = document.getElementById('diaryEditorTitle');
+  const titleInput = document.getElementById('diaryTitle');
+  const dateInput = document.getElementById('diaryDate');
+  const contentInput = document.getElementById('diaryContent');
+  const editIdInput = document.getElementById('diaryEditId');
+
+  if (editId) {
+    titleEl.textContent = '✏️ 编辑日记';
+    const diaries = await DiaryStore.getAll();
+    const diary = diaries.find(d => d.id === editId);
+    if (diary) {
+      titleInput.value = diary.title;
+      dateInput.value = diary.date;
+      contentInput.value = diary.content;
+      editIdInput.value = diary.id;
+    }
+  } else {
+    titleEl.textContent = '✏️ 写日记';
+    dateInput.value = new Date().toISOString().split('T')[0];
+    editIdInput.value = '';
+  }
+
+  document.getElementById('diaryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+      title: titleInput.value.trim(),
+      date: dateInput.value,
+      content: contentInput.value.trim()
+    };
+
+    if (editIdInput.value) {
+      await DiaryStore.update(editIdInput.value, data);
+      showToast('日记已更新！');
+    } else {
+      await DiaryStore.add({ id: Date.now().toString(), ...data });
+      showToast('日记已保存！');
+    }
+
+    closeModal('diaryEditorOverlay');
+    await renderDiaries();
+  });
+
+  document.getElementById('diaryEditorOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'diaryEditorOverlay') closeModal('diaryEditorOverlay');
+  });
+}
+
+async function deleteDiary(id) {
+  const confirmed = await showConfirm('确定要删除这篇日记吗？删除后不可恢复。');
+  if (confirmed) {
+    await DiaryStore.delete(id);
+    showToast('日记已删除');
+    await renderDiaries();
+  }
+}
+
+// ===================== Photo CRUD =====================
+function showPhotoUpload() {
+  const template = document.getElementById('photoUploadTemplate');
+  const div = document.createElement('div');
+  div.innerHTML = template.innerHTML;
+  document.body.appendChild(div.firstElementChild);
+
+  const dropZone = document.getElementById('photoDropZone');
+  const fileInput = document.getElementById('photoFileInput');
+  const previewContainer = document.getElementById('photoUploadPreview');
+  const uploadBtn = document.getElementById('photoUploadBtn');
+  const countEl = document.getElementById('photoCount');
+
+  let pendingFiles = [];
+
+  function updatePreview() {
+    previewContainer.innerHTML = '';
+    pendingFiles.forEach((file, i) => {
+      const item = document.createElement('div');
+      item.className = 'upload-preview-item';
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file);
+      item.appendChild(img);
+      previewContainer.appendChild(item);
+    });
+    countEl.textContent = pendingFiles.length;
+    uploadBtn.disabled = pendingFiles.length === 0;
+  }
+
+  function addFiles(files) {
+    for (const file of files) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast(`"${file.name}" 格式不支持，请上传 JPG/PNG/WEBP`, 'error');
+        continue;
+      }
+      if (file.size > MAX_PHOTO_SIZE) {
+        showToast(`"${file.name}" 超过 10MB 限制`, 'error');
+        continue;
+      }
+      pendingFiles.push(file);
+    }
+    updatePreview();
+  }
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    addFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', () => {
+    addFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  uploadBtn.addEventListener('click', async () => {
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = '上传中...';
+    try {
+      const existingPhotos = await PhotoDB.getAll();
+      const maxOrder = existingPhotos.reduce((max, p) => Math.max(max, p.order || 0), 0);
+
+      for (let i = 0; i < pendingFiles.length; i++) {
+        const file = pendingFiles[i];
+        const dataUrl = await fileToDataUrl(file);
+        const photo = {
+          id: Date.now().toString() + '_' + i,
+          filename: file.name,
+          data: dataUrl,
+          type: 'gallery',
+          order: maxOrder + i + 1,
+          createdAt: Date.now()
+        };
+        await PhotoDB.put(photo);
+      }
+
+      showToast(`成功上传 ${pendingFiles.length} 张照片！`);
+      closeModal('photoUploadOverlay');
+      await renderGallery();
+    } catch (err) {
+      showToast('上传失败: ' + err.message, 'error');
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = '上传';
+    }
+  });
+
+  document.getElementById('photoUploadOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'photoUploadOverlay') closeModal('photoUploadOverlay');
+  });
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      // Compress large images via canvas
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1200;
+        let { width, height } = img;
+        if (width <= maxDim && height <= maxDim) {
+          resolve(reader.result);
+          return;
+        }
+        if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
+        else { width = Math.round(width * maxDim / height); height = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => reject(new Error('图片加载失败'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function movePhoto(id, direction) {
+  const allPhotos = await PhotoDB.getAll();
+  const photos = allPhotos
+    .filter(p => p.type === 'carousel')
+    .sort((a, b) => a.order - b.order);
+  const idx = photos.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const targetIdx = idx + direction;
+  if (targetIdx < 0 || targetIdx >= photos.length) return;
+
+  const tmp = photos[idx].order;
+  photos[idx].order = photos[targetIdx].order;
+  photos[targetIdx].order = tmp;
+
+  await PhotoDB.put(photos[idx]);
+  await PhotoDB.put(photos[targetIdx]);
+  await renderCarousel();
+}
+
+// ===================== Lightbox =====================
+let lightboxPhotos = [];
+let lightboxIndex = 0;
+
+async function openLightbox(photoId) {
+  lightboxPhotos = await PhotoDB.getAll();
+  lightboxPhotos.sort((a, b) => a.order - b.order);
+  lightboxIndex = lightboxPhotos.findIndex(p => p.id === photoId);
+  showLightboxImage();
+}
+
+function showLightboxImage() {
+  // Remove existing lightbox
+  const existing = document.querySelector('.lightbox');
+  if (existing) existing.remove();
+
+  if (lightboxIndex < 0 || lightboxIndex >= lightboxPhotos.length) return;
+
+  const photo = lightboxPhotos[lightboxIndex];
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `
+    <button class="lightbox-close">✕</button>
+    ${lightboxIndex > 0 ? '<button class="lightbox-prev">◀</button>' : ''}
+    ${lightboxIndex < lightboxPhotos.length - 1 ? '<button class="lightbox-next">▶</button>' : ''}
+    <img src="${photo.data}" alt="${escapeHtml(photo.filename)}">`;
+
+  lb.querySelector('.lightbox-close').onclick = () => lb.remove();
+  const prevBtn = lb.querySelector('.lightbox-prev');
+  const nextBtn = lb.querySelector('.lightbox-next');
+  if (prevBtn) prevBtn.onclick = () => { lightboxIndex--; showLightboxImage(); };
+  if (nextBtn) nextBtn.onclick = () => { lightboxIndex++; showLightboxImage(); };
+
+  lb.addEventListener('click', (e) => { if (e.target === lb) lb.remove(); });
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key === 'Escape') { lb.remove(); document.removeEventListener('keydown', onKey); }
+    if (e.key === 'ArrowLeft' && prevBtn) { lightboxIndex--; showLightboxImage(); }
+    if (e.key === 'ArrowRight' && nextBtn) { lightboxIndex++; showLightboxImage(); }
+  });
+
+  document.body.appendChild(lb);
+}
+
+// ===================== Music Management =====================
+function showMusicUpload() {
+  const template = document.getElementById('musicUploadTemplate');
+  const div = document.createElement('div');
+  div.innerHTML = template.innerHTML;
+  document.body.appendChild(div.firstElementChild);
+
+  const dropZone = document.getElementById('musicDropZone');
+  const fileInput = document.getElementById('musicFileInput');
+  const uploadName = document.getElementById('musicUploadName');
+  const uploadBtn = document.getElementById('musicUploadBtn');
+  const autoplayCheckbox = document.getElementById('musicAutoplay');
+
+  let pendingFile = null;
+
+  // Load existing autoplay setting
+  MusicStore.get().then(m => {
+    if (m) autoplayCheckbox.checked = m.autoplay || false;
+  });
+
+  function setFile(file) {
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'ncm') {
+      showToast('NCM 格式无法在浏览器中直接播放，请转换为 MP3 或 WAV 格式', 'error');
+      return;
+    }
+    if (file.size > MAX_MUSIC_SIZE) {
+      showToast('音乐文件超过 20MB 限制', 'error');
+      return;
+    }
+    pendingFile = file;
+    uploadName.textContent = `已选择: ${file.name}`;
+    uploadBtn.disabled = false;
+  }
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    setFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => {
+    setFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  uploadBtn.addEventListener('click', async () => {
+    if (!pendingFile) return;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = '上传中...';
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('读取失败'));
+        reader.readAsDataURL(pendingFile);
+      });
+
+      await MusicStore.set({
+        id: 'bgm',
+        filename: pendingFile.name,
+        data: dataUrl,
+        autoplay: autoplayCheckbox.checked,
+        createdAt: Date.now()
+      });
+
+      showToast('背景音乐已更新！');
+      closeModal('musicUploadOverlay');
+      await refreshMusic();
+    } catch (err) {
+      showToast('上传失败: ' + err.message, 'error');
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = '上传并替换';
+    }
+  });
+
+  document.getElementById('musicUploadOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'musicUploadOverlay') closeModal('musicUploadOverlay');
+  });
+}
+
+async function deleteMusic() {
+  const confirmed = await showConfirm('确定要删除背景音乐吗？');
+  if (confirmed) {
+    const audio = document.getElementById('audioPlayer');
+    audio.pause();
+    audio.src = '';
+    await MusicStore.remove();
+    showToast('背景音乐已删除');
+    await refreshMusic();
+  }
+}
+
+async function refreshMusic() {
+  const music = await MusicStore.get();
+  const audio = document.getElementById('audioPlayer');
+
+  if (music && music.data) {
+    const wasPlaying = !audio.paused;
+    audio.src = music.data;
+    if (wasPlaying || music.autoplay) {
+      audio.play().catch(() => {});
+    }
+  } else {
+    audio.src = '';
+  }
+
+  await renderMusicBar();
+}
+
+// ===================== Music Player Controls =====================
+function setupMusicPlayer() {
+  const audio = document.getElementById('audioPlayer');
+  const playBtn = document.getElementById('musicPlayBtn');
+
+  playBtn.addEventListener('click', () => {
+    if (!audio.src || audio.src === window.location.href) {
+      showToast('还没有背景音乐', 'error');
+      return;
+    }
+    if (audio.paused) {
+      audio.play().catch(() => showToast('播放失败，请检查文件格式', 'error'));
+    } else {
+      audio.pause();
+    }
+    updatePlayBtn();
+  });
+
+  audio.addEventListener('play', updatePlayBtn);
+  audio.addEventListener('pause', updatePlayBtn);
+  audio.addEventListener('ended', () => {
+    updatePlayBtn();
+    const statusEl = document.getElementById('musicStatus');
+    if (statusEl) statusEl.textContent = '播放完毕';
+  });
+  audio.addEventListener('error', () => {
+    showToast('音乐文件加载失败，可能是格式不兼容', 'error');
+    updatePlayBtn();
+  });
+}
+
+// ===================== Utils =====================
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ===================== Refresh All =====================
+async function refreshAll() {
+  renderHeader();
+  renderDiaryAdminBtn();
+  await renderDiaries();
+  renderPhotoAdminBtn();
+  await renderCarousel();
+  await renderGallery();
+  await renderMusicBar();
+}
+
+// ===================== Init =====================
+async function init() {
+  setupMusicPlayer();
+  await refreshAll();
+
+  // Initialize music audio source
+  const music = await MusicStore.get();
+  if (music && music.data) {
+    const audio = document.getElementById('audioPlayer');
+    audio.src = music.data;
+    if (music.autoplay) {
+      audio.play().catch(() => {});
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
